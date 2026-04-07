@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <scr
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>blo Candy Puzzle</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <style>
+      #unity-canvas {
+  filter: brightness(1.05);
+}
+    </style>
+  </head>
+  <body>
+    <script>
+// 🔥 BLOCK external SDK calls
+const originalFetch = window.fetch;
+
+window.fetch = async (...args) => {
+  const url = args[0]?.toString() || "";
+
+  // 👇 block these domains
+  if (
+    url.includes("cdnwave.com") ||
+    url.includes("gamesdk") ||
+    url.includes("api.")
+  ) {
+    console.log("Blocked SDK:", url);
+
+    // fake success response
+    return new Response(JSON.stringify({
+      success: true,
+      data: {}
+    }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
+  return originalFetch(...args);
+};
+</script>
+    <div id="unity-container" class="unity-desktop">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-logo"></div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+      </div>
+      <div id="unity-warning"> </div>
+      <div id="unity-footer">
+        <div id="unity-webgl-logo"></div>
+        <div id="unity-fullscreen-button"></div>
+        <div id="unity-build-title">Sweet Candy Puzzle</div>
+      </div>
+    </div>
+    <script>
+
+      var container = document.querySelector("#unity-container");
+      var canvas = document.querySelector("#unity-canvas");
+      var loadingBar = document.querySelector("#unity-loading-bar");
+      var progressBarFull = document.querySelector("#unity-progress-bar-full");
+      var fullscreenButton = document.querySelector("#unity-fullscreen-button");
+      var warningBanner = document.querySelector("#unity-warning");
+
+      // Shows a temporary message banner/ribbon for a few seconds, or
+      // a permanent error message on top of the canvas if type=='error'.
+      // If type=='warning', a yellow highlight color is used.
+      // Modify or remove this function to customize the visually presented
+      // way that non-critical warnings and error messages are presented to the
+      // user.
+      function unityShowBanner(msg, type) {
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/red-face-horror-v26040201.loader.js";
+      var config = {
+        dataUrl: buildUrl + "/red-face-horror-v26040201.data.unityweb",
+        frameworkUrl: buildUrl + "/red-face-horror-v26040201.framework.js.unityweb",
+        codeUrl: buildUrl + "/red-face-horror-v26040201.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "azgames.io",
+        productName: "Red Face Horror",
+        productVersion: "26040201",
+        showBanner: unityShowBanner,
+      };
+
+      // By default, Unity keeps WebGL canvas render target size matched with
+      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
+      // Set this to false if you want to decouple this synchronization from
+      // happening inside the engine, and you would instead like to size up
+      // the canvas DOM size and WebGL render target sizes yourself.
+      // config.matchWebGLToCanvasSize = false;
+
+      // If you would like all file writes inside Unity Application.persistentDataPath
+      // directory to automatically persist so that the contents are remembered when
+      // the user revisits the site the next time, uncomment the following line:
+      // config.autoSyncPersistentDataPath = true;
+      // This autosyncing is currently not the default behavior to avoid regressing
+      // existing user projects that might rely on the earlier manual
+      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
+      // expected to change.
+
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
+
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+        container.className = "unity-mobile";
+        canvas.className = "unity-mobile";
+
+        // To lower canvas resolution on mobile devices to gain some
+        // performance, uncomment the following line:
+        // config.devicePixelRatio = 1;
+
+
+      } else {
+        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
+
+        canvas.style.width = "100%";
+        canvas.style.height = "100vh";
+      }
+
+      loadingBar.style.display = "block";
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          progressBarFull.style.width = 100 * progress + "%";
+              }).then((unityInstance) => {
+                loadingBar.style.display = "none";
+                fullscreenButton.onclick = () => {
+                  unityInstance.SetFullscreen(1);
+                };
+              }).catch((message) => {
+                alert(message);
+              });
+            };
+
+      document.body.appendChild(script);
+
+    </script>
+    <script>
+const oldCreateUnityInstance = window.createUnityInstance;
+
+window.createUnityInstance = function(...args) {
+  return oldCreateUnityInstance(...args).then((instance) => {
+    
+    // force remove overlay
+    const overlay = document.querySelector("#overlay, .overlay, #blocker");
+    if (overlay) overlay.remove();
+
+    return instance;
+  });
+};
+</script>
+    	<script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+	<script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore-compat.js"></script>
+	<script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-auth-compat.js"></script>
+	<script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-analytics-compat.js"></script>
+	<script type="module">
+		// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+ apiKey: "AIzaSyD8svwqDuAbajzxRPEOhQ-uy7_DzCVJDdo",
+ authDomain: "escape-road-city-2.firebaseapp.com",
+ projectId: "escape-road-city-2",
+ storageBucket: "escape-road-city-2.firebasestorage.app",
+ messagingSenderId: "90526123059",
+ appId: "1:90526123059:web:bf5b7a4f9aea0132320f46",
+ measurementId: "G-280CK82GH0"
+};
+		if(firebaseConfig ){
+			window.dataLayer = window.dataLayer || [];
+			window.gtag = function () { window.dataLayer.push(arguments); }
+
+			window.gtag("config", firebaseConfig.measurementId, {
+			  cookie_domain: window.location.hostname,
+			  cookie_flags: "SameSite=None;Secure",
+			});
+			// Initialize Firebase
+			const app = firebase.initializeApp(firebaseConfig);
+			//const auth = getAuth(app);
+		}
+	</script>
+	<script>
+		function firebaseSetUserProperties(props) {
+			firebase.analytics().setUserProperties(props);
+		}
+		function firebaseLogEvent(event_name) {
+			firebase.analytics().logEvent(event_name);
+		}
+		function firebaseLogEventParameter(event_name, event_param) {
+			firebase.analytics().logEvent(event_name, event_param);
+		}
+	</script>
+	<script>
+// 🔥 REMOVE ANY BLOCKING OVERLAY (LIVE)
+setInterval(() => {
+  const elements = document.querySelectorAll("div");
+
+  elements.forEach(el => {
+    const style = window.getComputedStyle(el);
+
+    // detect fullscreen overlay
+    if (
+      style.position === "fixed" &&
+      (style.zIndex > 999 || style.zIndex === "9999") &&
+      (el.innerText.toLowerCase().includes("locked") ||
+       el.innerText.toLowerCase().includes("unlock") ||
+       el.innerText.toLowerCase().includes("play"))
+    ) {
+      console.log("🔥 Removing overlay:", el);
+      el.remove();
+    }
+  });
+}, 500);
+</script>
+<script>
+// 💣 ULTRA FORCE REMOVE (top layer killers)
+setInterval(() => {
+  document.querySelectorAll("*").forEach(el => {
+    const style = window.getComputedStyle(el);
+
+    if (
+      style.position === "fixed" &&
+      parseInt(style.zIndex) > 1000
+    ) {
+      el.style.display = "none";
+    }
+  });
+}, 500);
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"7aa564ef6af14bc2822f8b6f902775d5","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+  </body>
+</html>
